@@ -4,10 +4,19 @@ import { runLcmMigrations } from './schema.js';
 import { createStore, LcmStore } from './store.js';
 
 export { LcmConfig } from './config.js';
-export type { LcmStore, LcmMessage, LcmSummary, LcmContextItem } from './store.js';
+export type {
+  LcmStore,
+  LcmMessage,
+  LcmSummary,
+  LcmContextItem,
+} from './store.js';
 export { assembleContext, AssembledContext } from './assembler.js';
 export { runCompaction } from './compaction.js';
-export { handleLcmToolRequest, LcmToolRequest, LcmToolResponse } from './tools.js';
+export {
+  handleLcmToolRequest,
+  LcmToolRequest,
+  LcmToolResponse,
+} from './tools.js';
 
 let _config: LcmConfig | null = null;
 let _store: LcmStore | null = null;

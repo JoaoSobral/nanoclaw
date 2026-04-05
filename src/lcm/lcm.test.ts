@@ -30,7 +30,13 @@ describe('store', () => {
   });
 
   it('persists and retrieves messages', () => {
-    const id = store.persistMessage('group1', 'whatsapp', 'Alice', 'user', 'Hello!');
+    const id = store.persistMessage(
+      'group1',
+      'whatsapp',
+      'Alice',
+      'user',
+      'Hello!',
+    );
     expect(id).toBeGreaterThan(0);
 
     const msgs = store.getMessages('group1');
@@ -80,7 +86,16 @@ describe('store', () => {
 
   it('adds summary to context and retrieves it', () => {
     const msgId = store.persistMessage('g', 'ch', null, 'user', 'hello');
-    const summaryId = store.createSummary('g', 'leaf', 0, 'Summary', [msgId], null, null, null);
+    const summaryId = store.createSummary(
+      'g',
+      'leaf',
+      0,
+      'Summary',
+      [msgId],
+      null,
+      null,
+      null,
+    );
 
     store.addSummaryToContext('g', summaryId);
 
@@ -97,7 +112,16 @@ describe('store', () => {
   it('getLastCompactedMessageId returns highest message id in leaf summaries', () => {
     const id1 = store.persistMessage('g', 'ch', null, 'user', 'first');
     const id2 = store.persistMessage('g', 'ch', null, 'user', 'second');
-    const summaryId = store.createSummary('g', 'leaf', 0, 'Summary', [id1, id2], null, null, null);
+    const summaryId = store.createSummary(
+      'g',
+      'leaf',
+      0,
+      'Summary',
+      [id1, id2],
+      null,
+      null,
+      null,
+    );
     store.addSummaryToContext('g', summaryId);
 
     expect(store.getLastCompactedMessageId('g')).toBe(id2);
@@ -120,7 +144,16 @@ describe('store', () => {
       ids.push(store.persistMessage('g', 'ch', null, 'user', `msg${i}`));
     }
     // Compact first 2 messages
-    const summaryId = store.createSummary('g', 'leaf', 0, 'Summary', [ids[0], ids[1]], null, null, null);
+    const summaryId = store.createSummary(
+      'g',
+      'leaf',
+      0,
+      'Summary',
+      [ids[0], ids[1]],
+      null,
+      null,
+      null,
+    );
     store.addSummaryToContext('g', summaryId);
 
     // Fresh tail starts at ids[3] (last 3 messages: ids[3], ids[4], ids[5])
@@ -139,7 +172,16 @@ describe('store', () => {
     store.addSummaryToContext('g', s1);
     store.addSummaryToContext('g', s2);
 
-    const condensed = store.createSummary('g', 'condensed', 1, 'Condensed', null, [s1, s2], null, null);
+    const condensed = store.createSummary(
+      'g',
+      'condensed',
+      1,
+      'Condensed',
+      null,
+      [s1, s2],
+      null,
+      null,
+    );
     store.replaceSummaryItemsWithCondensed('g', [s1, s2], condensed);
 
     const items = store.getContextItems('g');
@@ -150,8 +192,26 @@ describe('store', () => {
   it('getSourceMessagesRecursive drills through condensed summaries', () => {
     const id1 = store.persistMessage('g', 'ch', 'Alice', 'user', 'hello');
     const id2 = store.persistMessage('g', 'ch', 'Bob', 'assistant', 'world');
-    const leaf = store.createSummary('g', 'leaf', 0, 'leaf', [id1, id2], null, null, null);
-    const condensed = store.createSummary('g', 'condensed', 1, 'cond', null, [leaf], null, null);
+    const leaf = store.createSummary(
+      'g',
+      'leaf',
+      0,
+      'leaf',
+      [id1, id2],
+      null,
+      null,
+      null,
+    );
+    const condensed = store.createSummary(
+      'g',
+      'condensed',
+      1,
+      'cond',
+      null,
+      [leaf],
+      null,
+      null,
+    );
 
     const msgs = store.getSourceMessagesRecursive(condensed);
     expect(msgs).toHaveLength(2);
@@ -161,7 +221,16 @@ describe('store', () => {
 
   it('getActiveDepths returns depths of summaries in context', () => {
     const s0 = store.createSummary('g', 'leaf', 0, 'S0', [1], null, null, null);
-    const s1 = store.createSummary('g', 'condensed', 1, 'S1', null, [s0], null, null);
+    const s1 = store.createSummary(
+      'g',
+      'condensed',
+      1,
+      'S1',
+      null,
+      [s0],
+      null,
+      null,
+    );
     store.addSummaryToContext('g', s0);
     store.addSummaryToContext('g', s1);
 
@@ -191,7 +260,14 @@ describe('assembler', () => {
   it('includes summary blocks in historyContext', () => {
     const msgId = store.persistMessage('g', 'ch', null, 'user', 'hello');
     const summaryId = store.createSummary(
-      'g', 'leaf', 0, 'Summary of hello', [msgId], null, '2024-01-01', '2024-01-01'
+      'g',
+      'leaf',
+      0,
+      'Summary of hello',
+      [msgId],
+      null,
+      '2024-01-01',
+      '2024-01-01',
     );
     store.addSummaryToContext('g', summaryId);
 
@@ -204,7 +280,16 @@ describe('assembler', () => {
   it('fresh messages do not include compacted messages', () => {
     const id1 = store.persistMessage('g', 'ch', null, 'user', 'old');
     // Compact message 1
-    const summaryId = store.createSummary('g', 'leaf', 0, 'Summary', [id1], null, null, null);
+    const summaryId = store.createSummary(
+      'g',
+      'leaf',
+      0,
+      'Summary',
+      [id1],
+      null,
+      null,
+      null,
+    );
     store.addSummaryToContext('g', summaryId);
 
     // Add a new message (this is in the fresh tail)
@@ -217,7 +302,11 @@ describe('assembler', () => {
 
   it('flags needsCompaction when total tokens exceed threshold', () => {
     // Override config with tiny context window to trigger compaction
-    const tinyConfig = { ...config, maxContextTokens: 100, contextThreshold: 0.5 };
+    const tinyConfig = {
+      ...config,
+      maxContextTokens: 100,
+      contextThreshold: 0.5,
+    };
     // 204 chars = ceil(204/4) = 51 tokens > 100 * 0.5 = 50
     store.persistMessage('g', 'ch', null, 'user', 'x'.repeat(204));
 
@@ -249,7 +338,9 @@ describe('compaction escalation', () => {
 
     // Since mocking is complex in ESM, just verify the token escalation logic
     // by testing with very short hardTruncateTokens
-    const result = await summarizeWithEscalation(items, config, { kind: 'leaf' });
+    const result = await summarizeWithEscalation(items, config, {
+      kind: 'leaf',
+    });
     // Result should be level 1 or level 3 depending on mock state
     expect([1, 2, 3]).toContain(result.level);
     expect(result.text).toBeTruthy();

@@ -141,9 +141,9 @@ export function createStore(db: Database.Database) {
 
   function getSummary(id: number): LcmSummary | null {
     return (
-      (db
-        .prepare('SELECT * FROM lcm_summaries WHERE id = ?')
-        .get(id) as LcmSummary | undefined) ?? null
+      (db.prepare('SELECT * FROM lcm_summaries WHERE id = ?').get(id) as
+        | LcmSummary
+        | undefined) ?? null
     );
   }
 
@@ -273,7 +273,8 @@ export function createStore(db: Database.Database) {
     freshTailStartId: number,
   ): LcmMessage[] {
     const lastCompactedId = getLastCompactedMessageId(groupId);
-    if (freshTailStartId === 0 || freshTailStartId <= lastCompactedId) return [];
+    if (freshTailStartId === 0 || freshTailStartId <= lastCompactedId)
+      return [];
     return db
       .prepare(
         `SELECT * FROM lcm_messages

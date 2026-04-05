@@ -79,7 +79,9 @@ export async function summarizeWithEscalation(
   const sourceText = items.map((i) => i.content).join('\n\n');
   const sourceTokens = estimateTokens(sourceText);
   const targetTokens =
-    meta.kind === 'leaf' ? config.leafTargetTokens : config.condensedTargetTokens;
+    meta.kind === 'leaf'
+      ? config.leafTargetTokens
+      : config.condensedTargetTokens;
 
   // Level 1: Normal — preserve details
   try {

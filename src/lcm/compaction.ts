@@ -81,7 +81,10 @@ export async function runCompaction(
   // Phase A: Leaf compaction
   // freshTailStartId is the ID of the message at the start of the fresh tail
   // (i.e., the oldest message that should NOT be compacted)
-  const freshTailStartId = store.getLastNMessageId(groupId, config.freshTailCount);
+  const freshTailStartId = store.getLastNMessageId(
+    groupId,
+    config.freshTailCount,
+  );
   const compactableMessages = store.getCompactableMessages(
     groupId,
     freshTailStartId,

@@ -15,17 +15,16 @@ export interface LcmToolResponse {
   error?: string;
 }
 
-function formatGrepResults(
-  matches: LcmMessage[],
-  store: LcmStore,
-): string {
+function formatGrepResults(matches: LcmMessage[], store: LcmStore): string {
   if (matches.length === 0) return 'No matches found in conversation history.';
 
   const lines: string[] = [`Found ${matches.length} match(es):\n`];
   for (const msg of matches) {
     const sender = msg.sender_name ?? msg.role;
     const preview =
-      msg.content.length > 200 ? msg.content.slice(0, 200) + '...' : msg.content;
+      msg.content.length > 200
+        ? msg.content.slice(0, 200) + '...'
+        : msg.content;
     lines.push(`[${msg.created_at}] ${sender}: ${preview}`);
 
     // Note which summary covers this message
@@ -35,7 +34,9 @@ function formatGrepResults(
       if (!summary?.source_message_ids) continue;
       const ids: number[] = JSON.parse(summary.source_message_ids);
       if (ids.includes(msg.id)) {
-        lines.push(`  → covered by summary #${summary.id} (depth ${summary.depth})`);
+        lines.push(
+          `  → covered by summary #${summary.id} (depth ${summary.depth})`,
+        );
       }
     }
     lines.push('');
@@ -93,7 +94,10 @@ export async function handleLcmToolRequest(
         const summaryId = args.summary_id as number;
         const question = args.question as string;
         if (summaryId == null || !question) {
-          return { requestId, error: 'Missing summary_id or question argument' };
+          return {
+            requestId,
+            error: 'Missing summary_id or question argument',
+          };
         }
         const summary = store.getSummary(summaryId);
         if (!summary) {
@@ -102,8 +106,7 @@ export async function handleLcmToolRequest(
         const sourceMessages = store.getSourceMessagesRecursive(summaryId);
         const sourceText = sourceMessages
           .map(
-            (m) =>
-              `[${m.created_at}] ${m.sender_name ?? m.role}: ${m.content}`,
+            (m) => `[${m.created_at}] ${m.sender_name ?? m.role}: ${m.content}`,
           )
           .join('\n');
 

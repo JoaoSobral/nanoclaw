@@ -266,13 +266,20 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
   let lcmNeedsCompaction = false;
   if (isLcmEnabled()) {
     try {
-      const lcmCtx = assembleContext(group.folder, getLcmConfig(), getLcmStore());
+      const lcmCtx = assembleContext(
+        group.folder,
+        getLcmConfig(),
+        getLcmStore(),
+      );
       if (lcmCtx.historyContext) {
         prompt = lcmCtx.historyContext + '\n\n' + prompt;
       }
       lcmNeedsCompaction = lcmCtx.needsCompaction;
     } catch (err) {
-      logger.warn({ err, group: group.name }, 'LCM: failed to assemble context');
+      logger.warn(
+        { err, group: group.name },
+        'LCM: failed to assemble context',
+      );
     }
   }
 
@@ -350,7 +357,10 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
         responseText,
       );
     } catch (err) {
-      logger.warn({ err, group: group.name }, 'LCM: failed to persist assistant message');
+      logger.warn(
+        { err, group: group.name },
+        'LCM: failed to persist assistant message',
+      );
     }
 
     if (lcmNeedsCompaction) {

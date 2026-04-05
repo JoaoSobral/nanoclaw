@@ -8,6 +8,13 @@ import { AvailableGroup } from './container-runner.js';
 import { createTask, deleteTask, getTaskById, updateTask } from './db.js';
 import { isValidGroupFolder } from './group-folder.js';
 import { logger } from './logger.js';
+import {
+  isLcmEnabled,
+  getLcmConfig,
+  getLcmStore,
+  handleLcmToolRequest,
+  LcmToolRequest,
+} from './lcm/index.js';
 import { RegisteredGroup } from './types.js';
 
 export interface IpcDeps {
@@ -144,6 +151,68 @@ export function startIpcWatcher(deps: IpcDeps): void {
         }
       } catch (err) {
         logger.error({ err, sourceGroup }, 'Error reading IPC tasks directory');
+      }
+
+      // Process LCM tool requests from this group's IPC directory
+      if (isLcmEnabled()) {
+        const lcmRequestsDir = path.join(
+          ipcBaseDir,
+          sourceGroup,
+          'lcm',
+          'requests',
+        );
+        const lcmResponsesDir = path.join(
+          ipcBaseDir,
+          sourceGroup,
+          'lcm',
+          'responses',
+        );
+        try {
+          if (fs.existsSync(lcmRequestsDir)) {
+            const requestFiles = fs
+              .readdirSync(lcmRequestsDir)
+              .filter((f) => f.endsWith('.json'));
+            for (const file of requestFiles) {
+              const filePath = path.join(lcmRequestsDir, file);
+              try {
+                const request: LcmToolRequest = JSON.parse(
+                  fs.readFileSync(filePath, 'utf-8'),
+                );
+                fs.unlinkSync(filePath);
+
+                const response = await handleLcmToolRequest(
+                  request,
+                  getLcmStore(),
+                  getLcmConfig(),
+                );
+
+                fs.mkdirSync(lcmResponsesDir, { recursive: true });
+                const responsePath = path.join(
+                  lcmResponsesDir,
+                  `${request.requestId}.json`,
+                );
+                const tempPath = `${responsePath}.tmp`;
+                fs.writeFileSync(tempPath, JSON.stringify(response));
+                fs.renameSync(tempPath, responsePath);
+              } catch (err) {
+                logger.error(
+                  { file, sourceGroup, err },
+                  'Error processing LCM request',
+                );
+                try {
+                  fs.unlinkSync(filePath);
+                } catch {
+                  /* ignore */
+                }
+              }
+            }
+          }
+        } catch (err) {
+          logger.error(
+            { err, sourceGroup },
+            'Error reading LCM requests directory',
+          );
+        }
       }
     }
 

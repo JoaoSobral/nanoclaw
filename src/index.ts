@@ -35,6 +35,7 @@ import {
   getAllSessions,
   deleteSession,
   getAllTasks,
+  getDb,
   getLastBotMessageTimestamp,
   getMessagesSince,
   getNewMessages,
@@ -46,6 +47,14 @@ import {
   storeChatMetadata,
   storeMessage,
 } from './db.js';
+import {
+  initLcm,
+  isLcmEnabled,
+  getLcmConfig,
+  getLcmStore,
+  assembleContext,
+  runCompaction,
+} from './lcm/index.js';
 import { GroupQueue } from './group-queue.js';
 import { resolveGroupFolderPath } from './group-folder.js';
 import { startIpcWatcher } from './ipc.js';
@@ -251,7 +260,21 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
     if (!hasTrigger) return true;
   }
 
-  const prompt = formatMessages(missedMessages, TIMEZONE);
+  let prompt = formatMessages(missedMessages, TIMEZONE);
+
+  // Inject LCM history context (summaries of older conversation)
+  let lcmNeedsCompaction = false;
+  if (isLcmEnabled()) {
+    try {
+      const lcmCtx = assembleContext(group.folder, getLcmConfig(), getLcmStore());
+      if (lcmCtx.historyContext) {
+        prompt = lcmCtx.historyContext + '\n\n' + prompt;
+      }
+      lcmNeedsCompaction = lcmCtx.needsCompaction;
+    } catch (err) {
+      logger.warn({ err, group: group.name }, 'LCM: failed to assemble context');
+    }
+  }
 
   // Advance cursor so the piping path in startMessageLoop won't re-fetch
   // these messages. Save the old cursor so we can roll back on error.
@@ -282,6 +305,7 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
   await channel.setTyping?.(chatJid, true);
   let hadError = false;
   let outputSentToUser = false;
+  const assistantResponseParts: string[] = [];
 
   const output = await runAgent(group, prompt, chatJid, async (result) => {
     // Streaming output callback — called for each agent result
@@ -296,6 +320,7 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
       if (text) {
         await channel.sendMessage(chatJid, text);
         outputSentToUser = true;
+        assistantResponseParts.push(text);
       }
       // Only reset idle timer on actual results, not session-update markers (result: null)
       resetIdleTimer();
@@ -312,6 +337,28 @@ async function processGroupMessages(chatJid: string): Promise<boolean> {
 
   await channel.setTyping?.(chatJid, false);
   if (idleTimer) clearTimeout(idleTimer);
+
+  // Persist assistant response to LCM and trigger compaction if needed
+  if (isLcmEnabled() && assistantResponseParts.length > 0) {
+    const responseText = assistantResponseParts.join('\n');
+    try {
+      getLcmStore().persistMessage(
+        group.folder,
+        channel.name,
+        null,
+        'assistant',
+        responseText,
+      );
+    } catch (err) {
+      logger.warn({ err, group: group.name }, 'LCM: failed to persist assistant message');
+    }
+
+    if (lcmNeedsCompaction) {
+      runCompaction(group.folder, getLcmConfig(), getLcmStore()).catch((err) =>
+        logger.warn({ err, group: group.name }, 'LCM: compaction failed'),
+      );
+    }
+  }
 
   if (output === 'error' || hadError) {
     // If we already sent output to the user, don't roll back the cursor —
@@ -571,6 +618,7 @@ function ensureContainerSystemRunning(): void {
 async function main(): Promise<void> {
   ensureContainerSystemRunning();
   initDatabase();
+  initLcm(getDb());
   logger.info('Database initialized');
   loadState();
 
@@ -663,6 +711,24 @@ async function main(): Promise<void> {
         }
       }
       storeMessage(msg);
+
+      // Persist to LCM immutable store (for registered groups only)
+      if (isLcmEnabled() && registeredGroups[chatJid]) {
+        const grp = registeredGroups[chatJid];
+        const ch = findChannel(channels, chatJid);
+        const role = msg.is_from_me ? 'assistant' : 'user';
+        try {
+          getLcmStore().persistMessage(
+            grp.folder,
+            ch?.name ?? 'unknown',
+            msg.sender_name,
+            role,
+            msg.content,
+          );
+        } catch (err) {
+          logger.warn({ err, chatJid }, 'LCM: failed to persist message');
+        }
+      }
     },
     onChatMetadata: (
       chatJid: string,

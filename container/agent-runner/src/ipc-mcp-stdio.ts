@@ -503,6 +503,157 @@ Use available_groups.json to find the JID for a group. The folder name must be c
   },
 );
 
+// --- LCM Tools (request-response IPC) ---
+
+const LCM_REQUESTS_DIR = path.join(IPC_DIR, 'lcm', 'requests');
+const LCM_RESPONSES_DIR = path.join(IPC_DIR, 'lcm', 'responses');
+const LCM_RESPONSE_TIMEOUT_MS = 30_000;
+const LCM_POLL_MS = 300;
+
+function writeLcmRequest(
+  requestId: string,
+  tool: string,
+  args: Record<string, unknown>,
+): void {
+  fs.mkdirSync(LCM_REQUESTS_DIR, { recursive: true });
+  const filePath = path.join(LCM_REQUESTS_DIR, `${requestId}.json`);
+  const tempPath = `${filePath}.tmp`;
+  fs.writeFileSync(
+    tempPath,
+    JSON.stringify({ requestId, tool, groupId: groupFolder, args }),
+  );
+  fs.renameSync(tempPath, filePath);
+}
+
+function waitForLcmResponse(
+  requestId: string,
+): Promise<{ result?: string; error?: string }> {
+  return new Promise((resolve) => {
+    const responsePath = path.join(LCM_RESPONSES_DIR, `${requestId}.json`);
+    const deadline = Date.now() + LCM_RESPONSE_TIMEOUT_MS;
+
+    const poll = () => {
+      if (fs.existsSync(responsePath)) {
+        try {
+          const data = JSON.parse(fs.readFileSync(responsePath, 'utf-8'));
+          try {
+            fs.unlinkSync(responsePath);
+          } catch {
+            /* ignore */
+          }
+          resolve(data);
+          return;
+        } catch {
+          /* retry */
+        }
+      }
+      if (Date.now() >= deadline) {
+        resolve({ error: 'LCM tool request timed out' });
+        return;
+      }
+      setTimeout(poll, LCM_POLL_MS);
+    };
+    poll();
+  });
+}
+
+async function callLcmTool(
+  tool: string,
+  args: Record<string, unknown>,
+): Promise<string> {
+  const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  writeLcmRequest(requestId, tool, args);
+  const response = await waitForLcmResponse(requestId);
+  if (response.error) {
+    throw new Error(response.error);
+  }
+  return response.result ?? '';
+}
+
+server.tool(
+  'lcm_grep',
+  'Search full conversation history (including compacted/summarized messages) by text pattern. Use when you need to find something specific from past conversations.',
+  {
+    query: z
+      .string()
+      .describe('Search text (matched against full message content)'),
+  },
+  async (args) => {
+    try {
+      const result = await callLcmTool('lcm_grep', { query: args.query });
+      return { content: [{ type: 'text' as const, text: result }] };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: `LCM grep error: ${err instanceof Error ? err.message : String(err)}`,
+          },
+        ],
+        isError: true,
+      };
+    }
+  },
+);
+
+server.tool(
+  'lcm_describe',
+  'Get metadata about a conversation summary (time range, depth, what it covers). Use summary IDs from the conversation history context.',
+  {
+    summary_id: z
+      .number()
+      .describe('The summary ID to inspect'),
+  },
+  async (args) => {
+    try {
+      const result = await callLcmTool('lcm_describe', {
+        summary_id: args.summary_id,
+      });
+      return { content: [{ type: 'text' as const, text: result }] };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: `LCM describe error: ${err instanceof Error ? err.message : String(err)}`,
+          },
+        ],
+        isError: true,
+      };
+    }
+  },
+);
+
+server.tool(
+  'lcm_expand_query',
+  'Drill into a compacted summary to answer a specific question using the original messages. Use when a summary lacks detail you need.',
+  {
+    summary_id: z.number().describe('The summary ID to expand'),
+    question: z
+      .string()
+      .describe('What you want to know from the original messages'),
+  },
+  async (args) => {
+    try {
+      const result = await callLcmTool('lcm_expand_query', {
+        summary_id: args.summary_id,
+        question: args.question,
+      });
+      return { content: [{ type: 'text' as const, text: result }] };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: `LCM expand error: ${err instanceof Error ? err.message : String(err)}`,
+          },
+        ],
+        isError: true,
+      };
+    }
+  },
+);
+
 // Start the stdio transport
 const transport = new StdioServerTransport();
 await server.connect(transport);

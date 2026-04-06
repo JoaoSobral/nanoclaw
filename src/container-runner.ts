@@ -254,7 +254,11 @@ async function buildContainerArgs(
   args.push('-e', `TZ=${TIMEZONE}`);
 
   // Pass optional MCP server URLs to containers (if MCPs are running on host)
-  for (const key of ['MCP_TWITTER_URL', 'MCP_LINKEDIN_URL', 'MCP_CONTROL_URL']) {
+  for (const key of [
+    'MCP_TWITTER_URL',
+    'MCP_LINKEDIN_URL',
+    'MCP_CONTROL_URL',
+  ]) {
     const val = process.env[key];
     if (val) args.push('-e', `${key}=${val}`);
   }

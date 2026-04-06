@@ -238,6 +238,105 @@ Retweet with your own comment added.`,
           isError: !result.success
         };
       }
+    ),
+
+    tool(
+      'x_follow',
+      `Follow a user on X (Twitter). Main group only.
+
+Provide the user URL or username to follow.`,
+      {
+        user_url: z.string().describe('The user URL (e.g., https://x.com/username) or just the username')
+      },
+      async (args: { user_url: string }) => {
+        if (!isMain) {
+          return {
+            content: [{ type: 'text', text: 'Only the main group can interact with X.' }],
+            isError: true
+          };
+        }
+
+        const requestId = `xfollow-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        writeIpcFile(TASKS_DIR, {
+          type: 'x_follow',
+          requestId,
+          userUrl: args.user_url,
+          groupFolder,
+          timestamp: new Date().toISOString()
+        });
+
+        const result = await waitForResult(requestId);
+        return {
+          content: [{ type: 'text', text: result.message }],
+          isError: !result.success
+        };
+      }
+    ),
+
+    tool(
+      'x_unfollow',
+      `Unfollow a user on X (Twitter). Main group only.
+
+Provide the user URL or username to unfollow.`,
+      {
+        user_url: z.string().describe('The user URL (e.g., https://x.com/username) or just the username')
+      },
+      async (args: { user_url: string }) => {
+        if (!isMain) {
+          return {
+            content: [{ type: 'text', text: 'Only the main group can interact with X.' }],
+            isError: true
+          };
+        }
+
+        const requestId = `xunfollow-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        writeIpcFile(TASKS_DIR, {
+          type: 'x_unfollow',
+          requestId,
+          userUrl: args.user_url,
+          groupFolder,
+          timestamp: new Date().toISOString()
+        });
+
+        const result = await waitForResult(requestId);
+        return {
+          content: [{ type: 'text', text: result.message }],
+          isError: !result.success
+        };
+      }
+    ),
+
+    tool(
+      'x_feed',
+      `Read your X (Twitter) feed. Main group only.
+
+Retrieves recent tweets from your home timeline. Optionally specify how many tweets to fetch.`,
+      {
+        limit: z.number().int().min(1).max(20).optional().describe('Number of tweets to fetch (default: 10, max: 20)')
+      },
+      async (args: { limit?: number }) => {
+        if (!isMain) {
+          return {
+            content: [{ type: 'text', text: 'Only the main group can read the feed.' }],
+            isError: true
+          };
+        }
+
+        const requestId = `xfeed-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        writeIpcFile(TASKS_DIR, {
+          type: 'x_feed',
+          requestId,
+          limit: args.limit || 10,
+          groupFolder,
+          timestamp: new Date().toISOString()
+        });
+
+        const result = await waitForResult(requestId);
+        return {
+          content: [{ type: 'text', text: result.message + (result.data?.formatted ? '\n\n' + result.data.formatted : '') }],
+          isError: !result.success
+        };
+      }
     )
   ];
 }

@@ -457,8 +457,6 @@ async function runQuery(
         'Edit',
         'Glob',
         'Grep',
-        'WebSearch',
-        'WebFetch',
         'Task',
         'TaskOutput',
         'TaskStop',
@@ -470,6 +468,10 @@ async function runQuery(
         'Skill',
         'NotebookEdit',
         'mcp__nanoclaw__*',
+        'mcp__mcp-twitter__*',
+        'mcp__mcp-bravo__*',
+        'mcp__mcp-web__*',
+        'mcp__mcp-control__*',
       ],
       env: sdkEnv,
       permissionMode: 'bypassPermissions',
@@ -484,6 +486,22 @@ async function runQuery(
             NANOCLAW_GROUP_FOLDER: containerInput.groupFolder,
             NANOCLAW_IS_MAIN: containerInput.isMain ? '1' : '0',
           },
+        },
+        'mcp-twitter': {
+          command: 'node',
+          args: ['/workspace/mcp-workspace/packages/mcp-twitter/dist/index.js'],
+        },
+        'mcp-bravo': {
+          command: 'node',
+          args: ['/workspace/mcp-workspace/packages/mcp-bravo/dist/index.js'],
+        },
+        'mcp-web': {
+          command: 'node',
+          args: ['/workspace/mcp-workspace/packages/mcp-web/dist/index.js'],
+        },
+        'mcp-control': {
+          command: 'node',
+          args: ['/workspace/mcp-workspace/packages/mcp-control/dist/index.js'],
         },
       },
       hooks: {

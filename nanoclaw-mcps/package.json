@@ -1,0 +1,22 @@
+{
+  "name": "nanoclaw-mcps",
+  "version": "0.1.0",
+  "description": "Multi-MCP servers for NanoClaw with OpenRouter model selection",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -r run build",
+    "dev": "pnpm -r run dev",
+    "start:control": "pnpm -C packages/mcp-control start",
+    "start:twitter": "pnpm -C packages/mcp-twitter start",
+    "start:bravo": "pnpm -C packages/mcp-bravo start",
+    "start:web": "pnpm -C packages/mcp-web start",
+    "start:all": "concurrently 'pnpm start:control' 'pnpm start:twitter' 'pnpm start:bravo' 'pnpm start:web'",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "concurrently": "^8.2.2",
+    "typescript": "^5.3.3"
+  }
+}

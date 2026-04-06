@@ -141,6 +141,26 @@ export async function handleXIpc(
       result = await runScript('quote', { tweetUrl: data.tweetUrl, comment: data.comment });
       break;
 
+    case 'x_follow':
+      if (!data.userUrl) {
+        result = { success: false, message: 'Missing userUrl' };
+        break;
+      }
+      result = await runScript('follow', { userUrl: data.userUrl });
+      break;
+
+    case 'x_unfollow':
+      if (!data.userUrl) {
+        result = { success: false, message: 'Missing userUrl' };
+        break;
+      }
+      result = await runScript('unfollow', { userUrl: data.userUrl });
+      break;
+
+    case 'x_feed':
+      result = await runScript('feed', { limit: data.limit || 10 });
+      break;
+
     default:
       return false;
   }

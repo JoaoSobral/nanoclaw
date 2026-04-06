@@ -219,6 +219,17 @@ function buildVolumeMounts(
     readonly: false,
   });
 
+  // Mount nanoclaw-mcps workspace for MCP servers (all groups)
+  // Mount the full workspace so pnpm hoisted node_modules resolve correctly
+  const mcpWorkspaceDir = path.join(projectRoot, 'nanoclaw-mcps');
+  if (fs.existsSync(mcpWorkspaceDir)) {
+    mounts.push({
+      hostPath: mcpWorkspaceDir,
+      containerPath: '/workspace/mcp-workspace',
+      readonly: true,
+    });
+  }
+
   // Additional mounts validated against external allowlist (tamper-proof from containers)
   if (group.containerConfig?.additionalMounts) {
     const validatedMounts = validateAdditionalMounts(
@@ -241,6 +252,12 @@ async function buildContainerArgs(
 
   // Pass host timezone so container's local time matches the user's
   args.push('-e', `TZ=${TIMEZONE}`);
+
+  // Pass optional MCP server URLs to containers (if MCPs are running on host)
+  for (const key of ['MCP_TWITTER_URL', 'MCP_LINKEDIN_URL', 'MCP_CONTROL_URL']) {
+    const val = process.env[key];
+    if (val) args.push('-e', `${key}=${val}`);
+  }
 
   // OneCLI gateway handles credential injection — containers never see real secrets.
   // The gateway intercepts HTTPS traffic and injects API keys or OAuth tokens.

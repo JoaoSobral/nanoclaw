@@ -1,0 +1,30 @@
+{
+  "mcp-twitter": {
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "lastUpdated": "2025-04-05T00:00:00Z",
+    "callCount": 0,
+    "totalInputChars": 0,
+    "totalOutputChars": 0
+  },
+  "mcp-bravo": {
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "lastUpdated": "2025-04-05T00:00:00Z",
+    "callCount": 0,
+    "totalInputChars": 0,
+    "totalOutputChars": 0
+  },
+  "mcp-web": {
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "lastUpdated": "2025-04-05T00:00:00Z",
+    "callCount": 0,
+    "totalInputChars": 0,
+    "totalOutputChars": 0
+  },
+  "mcp-control": {
+    "model": "meta-llama/llama-3.1-8b-instruct",
+    "lastUpdated": "2025-04-05T00:00:00Z",
+    "callCount": 0,
+    "totalInputChars": 0,
+    "totalOutputChars": 0
+  }
+}

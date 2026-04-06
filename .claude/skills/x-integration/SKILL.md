@@ -1,6 +1,6 @@
 ---
 name: x-integration
-description: X (Twitter) integration for NanoClaw. Post tweets, like, reply, retweet, and quote. Use for setup, testing, or troubleshooting X functionality. Triggers on "setup x", "x integration", "twitter", "post tweet", "tweet".
+description: X (Twitter) integration for NanoClaw. Login, read your feed, post tweets, follow/unfollow people, like, reply, retweet, and quote. Use for setup, testing, or troubleshooting X functionality. Triggers on "setup x", "x integration", "twitter", "post tweet", "tweet".
 ---
 
 # X (Twitter) Integration
@@ -13,7 +13,10 @@ Browser automation for X interactions via WhatsApp.
 
 | Action | Tool | Description |
 |--------|------|-------------|
+| Read Feed | `x_feed` | Read your home timeline (1-20 tweets) |
 | Post | `x_post` | Publish new tweets |
+| Follow | `x_follow` | Follow a user |
+| Unfollow | `x_unfollow` | Unfollow a user |
 | Like | `x_like` | Like any tweet |
 | Reply | `x_reply` | Reply to tweets |
 | Retweet | `x_retweet` | Retweet without comment |
@@ -287,6 +290,15 @@ launchctl list | grep nanoclaw  # macOS — should show PID and exit code 0 or -
 Replace `@Assistant` with your configured trigger name (`ASSISTANT_NAME` in `.env`):
 
 ```
+@Assistant read my feed
+@Assistant read my feed (10 tweets)
+
+@Assistant follow @username
+@Assistant follow https://x.com/username
+
+@Assistant unfollow @username
+@Assistant unfollow https://x.com/username
+
 @Assistant post a tweet: Hello world!
 
 @Assistant like this tweet https://x.com/user/status/123
